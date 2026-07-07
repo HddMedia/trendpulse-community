@@ -1,0 +1,28 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: trendpulse
+      POSTGRES_USER: trendpulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    volumes:
+      - trendpulse_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trendpulse -d trendpulse"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  trendpulse:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://trendpulse:${POSTGRES_PASSWORD:-change-me}@postgres:5432/trendpulse
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  trendpulse_pgdata:
